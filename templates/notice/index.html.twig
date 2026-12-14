@@ -1,0 +1,59 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Notices d'œuvres – démo Workflow{% endblock %}
+
+{% block body %}
+<style>
+    body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
+    th, td { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; vertical-align: top; }
+    .statut { padding: .15rem .5rem; border-radius: 4px; background: #eee; }
+    .flash { padding: .5rem; border-radius: 4px; }
+    .success { background: #e3f6e3; } .danger { background: #fde2e2; }
+    small { color: #b00; display: block; }
+    form.inline { display: inline; }
+</style>
+
+<h1>Notices d'œuvres</h1>
+
+{% for type, messages in app.flashes %}
+    {% for message in messages %}<p class="flash {{ type }}">{{ message }}</p>{% endfor %}
+{% endfor %}
+
+<form method="post" action="{{ path('notice_new') }}">
+    <input name="titre" placeholder="Titre de l'œuvre" required>
+    <input name="description" placeholder="Description (vide = test du guard)" size="40">
+    <button>Créer la notice</button>
+</form>
+
+<table>
+    <tr><th>Titre</th><th>Statut</th><th>Publiée le</th><th>Actions possibles</th></tr>
+    {% for notice in notices %}
+        <tr>
+            <td>{{ notice.titre }}</td>
+            <td><span class="statut">{{ notice.statut }}</span></td>
+            <td>{{ notice.publieeLe ? notice.publieeLe|date('d/m/Y H:i') : '—' }}</td>
+            <td>
+                {# Seules les transitions autorisées depuis l'état actuel sont affichées #}
+                {% for transition in workflow_transitions(notice) %}
+                    <form class="inline" method="post"
+                          action="{{ path('notice_transition', {id: notice.id, transition: transition.name}) }}">
+                        <button>{{ transition.name }}</button>
+                    </form>
+                {% else %}
+                    <em>aucune action</em>
+                {% endfor %}
+
+                {# Pourquoi "soumettre" n'apparaît pas ? #}
+                {% if workflow_has_marked_place(notice, 'brouillon') %}
+                    {% for blocker in workflow_transition_blockers(notice, 'soumettre') %}
+                        <small>⚠ {{ blocker.message }}</small>
+                    {% endfor %}
+                {% endif %}
+            </td>
+        </tr>
+    {% else %}
+        <tr><td colspan="4">Aucune notice pour l'instant.</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}

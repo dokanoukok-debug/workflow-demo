@@ -1,0 +1,33 @@
+framework:
+    workflows:
+        publication_notice:
+            type: 'state_machine'          # une notice n'a qu'un seul statut à la fois
+            audit_trail:
+                enabled: true              # trace chaque transition dans var/log/dev.log
+            marking_store:
+                type: 'method'
+                property: 'statut'         # utilise getStatut() / setStatut()
+            supports:
+                - App\Entity\Notice
+            initial_marking: brouillon
+            places:
+                - brouillon
+                - en_relecture
+                - publiee
+                - rejetee
+            transitions:
+                soumettre:
+                    from: brouillon
+                    to: en_relecture
+                publier:
+                    from: en_relecture
+                    to: publiee
+                rejeter:
+                    from: en_relecture
+                    to: rejetee
+                corriger:
+                    from: rejetee
+                    to: brouillon
+                depublier:
+                    from: publiee
+                    to: brouillon
